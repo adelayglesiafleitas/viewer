@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>lalivingston — 3D Viewer</title>
+  <meta name="description" content="Interactive 3D model viewer by lalivingston studio. Load GLB, GLTF, OBJ and STL files with full PBR material controls.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ── TOPBAR ──────────────────────────────── -->
+<div class="topbar">
+  <div class="logo-area">
+    <!-- Logo SVG: emblem + wordmark -->
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 52" width="148" height="35" fill="none">
+      <g transform="translate(2,2) scale(0.46)">
+        <line x1="48" y1="4"  x2="48" y2="14" stroke="white" stroke-width="1.8"/>
+        <line x1="62" y1="6"  x2="58" y2="15" stroke="white" stroke-width="1.4"/>
+        <line x1="34" y1="6"  x2="38" y2="15" stroke="white" stroke-width="1.4"/>
+        <line x1="72" y1="12" x2="65" y2="19" stroke="white" stroke-width="1.2"/>
+        <line x1="24" y1="12" x2="31" y2="19" stroke="white" stroke-width="1.2"/>
+        <circle cx="48" cy="32" r="26" stroke="white" stroke-width="1.6" fill="none"/>
+        <circle cx="48" cy="32" r="20" stroke="white" stroke-width="0.8" fill="none" stroke-dasharray="2,2"/>
+        <ellipse cx="48" cy="30" rx="10" ry="11" stroke="white" stroke-width="1.4" fill="none"/>
+        <circle cx="44" cy="28" r="3" fill="white" opacity="0.9"/>
+        <circle cx="52" cy="28" r="3" fill="white" opacity="0.9"/>
+        <path d="M43 35 Q48 39 53 35" stroke="white" stroke-width="1.3" fill="none"/>
+        <path d="M22 32 Q18 24 22 18 Q26 24 24 30Z" fill="white" opacity="0.85"/>
+        <path d="M20 38 Q14 32 16 24 Q22 30 20 36Z" fill="white" opacity="0.75"/>
+        <path d="M22 44 Q16 40 17 32 Q23 38 21 44Z" fill="white" opacity="0.65"/>
+        <path d="M74 32 Q78 24 74 18 Q70 24 72 30Z" fill="white" opacity="0.85"/>
+        <path d="M76 38 Q82 32 80 24 Q74 30 76 36Z" fill="white" opacity="0.75"/>
+        <path d="M74 44 Q80 40 79 32 Q73 38 75 44Z" fill="white" opacity="0.65"/>
+        <path d="M36 56 Q48 62 60 56 Q54 52 48 54 Q42 52 36 56Z" fill="white" opacity="0.8"/>
+        <path d="M40 60 Q48 65 56 60" stroke="white" stroke-width="1" fill="none" opacity="0.6"/>
+        <path d="M40 8 L44 12 L48 6 L52 12 L56 8" stroke="white" stroke-width="1.4" fill="none" stroke-linejoin="round"/>
+      </g>
+      <text x="56" y="36" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-weight="900" font-size="30" fill="white" letter-spacing="-0.5">lalivingston</text>
+    </svg>
+    <span class="logo-badge">3D Viewer</span>
+  </div>
+
+  <div class="topbar-actions">
+    <button class="tb-btn" onclick="document.getElementById('file-input').click()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M8 10V3M5 6l3-3 3 3"/><path d="M3 12v1a1 1 0 001 1h8a1 1 0 001-1v-1"/>
+      </svg>
+      Load Model
+    </button>
+    <button class="tb-btn accent" onclick="loadDemo()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <polygon points="4,2 14,8 4,14"/>
+      </svg>
+      Demo
+    </button>
+  </div>
+
+  <div class="topbar-center">
+    <div class="view-toggle">
+      <button class="vt-btn active" onclick="setViewMode('solid',this)">Solid</button>
+      <button class="vt-btn" onclick="setViewMode('wireframe',this)">Wire</button>
+      <button class="vt-btn" onclick="setViewMode('normals',this)">Normals</button>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <div class="status-dot"></div>
+    <span style="font-size:9px;letter-spacing:.12em;color:var(--text3);text-transform:uppercase">WebGL Ready</span>
+    <button class="tb-btn" onclick="resetCamera()" style="margin-left:4px">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M3 8a5 5 0 109.9-1M3 8l-2 2M3 8l2 2"/>
+      </svg>
+      Reset
+    </button>
+  </div>
+</div>
+
+<!-- ── MAIN ────────────────────────────────── -->
+<div class="main">
+
+  <!-- Sidebar -->
+  <div class="sidebar-left">
+    <button class="tool-btn active" title="Orbit" onclick="setTool('orbit',this)">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="10" cy="10" r="7"/><ellipse cx="10" cy="10" rx="4" ry="7"/>
+        <line x1="3" y1="10" x2="17" y2="10"/>
+      </svg>
+    </button>
+    <button class="tool-btn" title="Pan" onclick="setTool('pan',this)">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M10 3v14M3 10h14M10 3l-2 2M10 3l2 2M10 17l-2-2M10 17l2-2M3 10l2-2M3 10l2 2M17 10l-2-2M17 10l-2 2"/>
+      </svg>
+    </button>
+    <div class="tool-sep"></div>
+    <button class="tool-btn" title="Front view" onclick="setCameraPreset('front')">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="3" y="3" width="14" height="14" rx="1"/>
+        <line x1="10" y1="3" x2="10" y2="17"/><line x1="3" y1="10" x2="17" y2="10"/>
+      </svg>
+    </button>
+    <button class="tool-btn" title="Top view" onclick="setCameraPreset('top')">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3"/>
+      </svg>
+    </button>
+    <div class="tool-sep"></div>
+    <button class="tool-btn" title="Screenshot (S)" onclick="takeScreenshot()">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="2" y="5" width="16" height="12" rx="1"/><circle cx="10" cy="11" r="3"/>
+        <path d="M6 5l1.5-2h5L14 5"/>
+      </svg>
+    </button>
+    <button class="tool-btn" title="Fullscreen" onclick="toggleFullscreen()">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Viewport -->
+  <div class="viewport" id="viewport">
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Drop zone -->
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="drop-inner">
+        <div class="drop-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+            <path d="M12 16V8m-4 4l4-4 4 4"/><rect x="3" y="3" width="18" height="18" rx="1"/>
+          </svg>
+        </div>
+        <div class="drop-title">Drop 3D model here</div>
+        <div class="drop-sub">or click to browse files</div>
+        <div class="drop-formats">
+          <span class="fmt-badge">GLB</span>
+          <span class="fmt-badge">GLTF</span>
+          <span class="fmt-badge">OBJ</span>
+          <span class="fmt-badge">STL</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUD -->
+    <div class="hud" id="hud" style="display:none">
+      <div class="hud-item">File &nbsp;<span id="hud-name">—</span></div>
+      <div class="hud-item">Tris &nbsp;<span id="hud-polys">—</span></div>
+    </div>
+
+    <!-- Env picker -->
+    <div class="env-picker" id="env-picker" style="display:none">
+      <span class="env-label">ENV</span>
+      <div class="env-dot active" style="background:radial-gradient(circle at 35% 35%,#e8f4ff,#607899)" title="Studio"  onclick="setEnv('studio',this)"></div>
+      <div class="env-dot"        style="background:radial-gradient(circle at 35% 35%,#ffe8c0,#3a2010)" title="Warm"    onclick="setEnv('sunset',this)"></div>
+      <div class="env-dot"        style="background:radial-gradient(circle at 35% 35%,#d0e8d0,#182818)" title="Cool"    onclick="setEnv('forest',this)"></div>
+      <div class="env-dot"        style="background:radial-gradient(circle at 35% 35%,#f0f0f0,#444)"    title="Neutral" onclick="setEnv('neutral',this)"></div>
+    </div>
+
+    <!-- Zoom controls -->
+    <div class="viewport-controls">
+      <button class="vc-btn" onclick="zoomStep(1)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg>
+      </button>
+      <button class="vc-btn" onclick="zoomStep(-1)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="3" y1="8" x2="13" y2="8"/></svg>
+      </button>
+      <button class="vc-btn" onclick="frameModel()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-4"/></svg>
+      </button>
+    </div>
+
+    <!-- Loading overlay -->
+    <div class="loading-overlay" id="loading">
+      <div class="load-label" id="loading-text">Loading…</div>
+      <div class="load-bar-wrap"><div class="load-bar"></div></div>
+    </div>
+  </div><!-- /viewport -->
+
+  <!-- Right panel -->
+  <div class="panel-right">
+    <div class="panel-tabs">
+      <button class="panel-tab active" onclick="switchTab('props',this)">Properties</button>
+      <button class="panel-tab"        onclick="switchTab('textures',this)">Textures</button>
+    </div>
+    <div class="panel-body">
+
+      <!-- ── PROPERTIES TAB ── -->
+      <div class="tab-pane active" id="tab-props">
+
+        <div class="section" id="sec-scene">
+          <div class="sec-head" onclick="toggleSection('sec-scene')">
+            <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,3 5,7 9,3"/></svg>
+            Scene
+          </div>
+          <div class="sec-body">
+            <div class="toggle-row"><span class="toggle-label">Grid</span><button class="toggle on" onclick="toggleGrid(this)"></button></div>
+            <div class="toggle-row"><span class="toggle-label">Shadows</span><button class="toggle on" onclick="toggleShadows(this)"></button></div>
+            <div class="toggle-row"><span class="toggle-label">Auto-rotate</span><button class="toggle" onclick="toggleAutoRotate(this)"></button></div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Rot speed</span>
+              <input type="range" min="0" max="5" step="0.1" value="1"
+                oninput="controls.autoRotateSpeed=parseFloat(this.value);document.getElementById('v-rspd').textContent=parseFloat(this.value).toFixed(1)">
+              <span class="ctrl-val" id="v-rspd">1.0</span>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Background</span>
+              <div class="color-swatch" style="background:#050505">
+                <input type="color" value="#050505" oninput="scene.background=new THREE.Color(this.value)">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section" id="sec-light">
+          <div class="sec-head" onclick="toggleSection('sec-light')">
+            <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,3 5,7 9,3"/></svg>
+            Lighting
+          </div>
+          <div class="sec-body">
+            <div class="ctrl-row">
+              <span class="ctrl-label">Ambient</span>
+              <input type="range" id="sl-amb" min="0" max="3" step="0.05" value="0.8"
+                oninput="ambientLight.intensity=parseFloat(this.value);document.getElementById('vl-amb').textContent=parseFloat(this.value).toFixed(2)">
+              <span class="ctrl-val" id="vl-amb">0.80</span>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Directional</span>
+              <input type="range" id="sl-dir" min="0" max="5" step="0.1" value="1.5"
+                oninput="dirLight.intensity=parseFloat(this.value);document.getElementById('vl-dir').textContent=parseFloat(this.value).toFixed(2)">
+              <span class="ctrl-val" id="vl-dir">1.50</span>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Fill</span>
+              <input type="range" id="sl-fill" min="0" max="2" step="0.05" value="0.4"
+                oninput="fillLight.intensity=parseFloat(this.value);document.getElementById('vl-fill').textContent=parseFloat(this.value).toFixed(2)">
+              <span class="ctrl-val" id="vl-fill">0.40</span>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Light color</span>
+              <div class="color-swatch" style="background:#ffffff">
+                <input type="color" value="#ffffff" oninput="dirLight.color.set(this.value);rimLight.color.set(this.value)">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section" id="sec-mat">
+          <div class="sec-head" onclick="toggleSection('sec-mat')">
+            <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,3 5,7 9,3"/></svg>
+            Material PBR
+          </div>
+          <div class="sec-body">
+            <div class="ctrl-row">
+              <span class="ctrl-label">Metalness</span>
+              <input type="range" min="0" max="1" step="0.01" value="0" oninput="setMatProp('metalness',this)">
+              <span class="ctrl-val" id="vl-metal">0.00</span>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Roughness</span>
+              <input type="range" min="0" max="1" step="0.01" value="0.5" oninput="setMatProp('roughness',this)">
+              <span class="ctrl-val" id="vl-rough">0.50</span>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Base color</span>
+              <div class="color-swatch" style="background:#ffffff">
+                <input type="color" value="#ffffff" oninput="setMatColor(this.value)">
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Emissive</span>
+              <div class="color-swatch" style="background:#000000">
+                <input type="color" value="#000000" oninput="setEmissiveColor(this.value)">
+              </div>
+              <input type="range" min="0" max="3" step="0.05" value="1" style="flex:1" oninput="setEmissiveIntensity(this)">
+              <span class="ctrl-val" id="vl-emi">1.0</span>
+            </div>
+            <div class="toggle-row"><span class="toggle-label">Double side</span><button class="toggle" onclick="toggleDoubleSide(this)"></button></div>
+            <div class="toggle-row"><span class="toggle-label">Flat shading</span><button class="toggle" onclick="toggleFlatShading(this)"></button></div>
+          </div>
+        </div>
+
+        <div class="section" id="sec-meshes">
+          <div class="sec-head" onclick="toggleSection('sec-meshes')">
+            <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,3 5,7 9,3"/></svg>
+            Meshes
+          </div>
+          <div class="sec-body">
+            <div class="mesh-list" id="mesh-list">
+              <div style="font-size:10px;color:var(--text3);text-align:center;padding:14px;letter-spacing:.08em">NO MODEL LOADED</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section" id="sec-info">
+          <div class="sec-head" onclick="toggleSection('sec-info')">
+            <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,3 5,7 9,3"/></svg>
+            Stats
+          </div>
+          <div class="sec-body">
+            <div class="info-grid">
+              <div class="info-card"><div class="info-val" id="inf-tri">—</div><div class="info-key">Triangles</div></div>
+              <div class="info-card"><div class="info-val" id="inf-vert">—</div><div class="info-key">Vertices</div></div>
+              <div class="info-card"><div class="info-val" id="inf-mesh">—</div><div class="info-key">Meshes</div></div>
+              <div class="info-card"><div class="info-val" id="inf-mat">—</div><div class="info-key">Materials</div></div>
+            </div>
+            <div style="margin-top:6px;padding:7px 8px;background:var(--surface2);border:1px solid var(--border)">
+              <div style="font-size:9px;color:var(--text3);margin-bottom:3px;letter-spacing:.1em;text-transform:uppercase">Bounding Box</div>
+              <div style="font-size:10px;color:var(--text2);font-variant-numeric:tabular-nums" id="inf-size">—</div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /tab-props -->
+
+      <!-- ── TEXTURES TAB ── -->
+      <div class="tab-pane" id="tab-textures">
+
+        <div class="section">
+          <div class="sec-head" style="cursor:default;margin-bottom:6px">
+            <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="1" width="8" height="8" rx="0"/>
+              <path d="M1 6.5l2-2 2 2 2-3 2 4"/>
+            </svg>
+            Texture Maps
+          </div>
+          <div style="font-size:9px;color:var(--text3);letter-spacing:.06em;margin-bottom:10px">
+            Click each slot to load PNG / JPG / WebP
+          </div>
+          <div class="map-grid" id="map-grid"></div>
+          <button class="maps-reset-btn" onclick="clearAllMaps()">&#x2715; Clear all maps</button>
+        </div>
+
+        <div class="section" id="sec-uv">
+          <div class="sec-head" onclick="toggleSection('sec-uv')">
+            <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,3 5,7 9,3"/></svg>
+            UV Tiling
+          </div>
+          <div class="sec-body">
+            <div class="uv-row"><span class="uv-label">Repeat X</span><input class="uv-input" type="number" id="uv-rx" value="1" min="0.1" step="0.1" oninput="applyUVTiling()"></div>
+            <div class="uv-row"><span class="uv-label">Repeat Y</span><input class="uv-input" type="number" id="uv-ry" value="1" min="0.1" step="0.1" oninput="applyUVTiling()"></div>
+            <div class="uv-row"><span class="uv-label">Offset X</span><input class="uv-input" type="number" id="uv-ox" value="0" step="0.05" oninput="applyUVTiling()"></div>
+            <div class="uv-row"><span class="uv-label">Offset Y</span><input class="uv-input" type="number" id="uv-oy" value="0" step="0.05" oninput="applyUVTiling()"></div>
+          </div>
+        </div>
+
+        <div class="section" id="sec-mapadj">
+          <div class="sec-head" onclick="toggleSection('sec-mapadj')">
+            <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,3 5,7 9,3"/></svg>
+            Map Adjustments
+          </div>
+          <div class="sec-body">
+            <div class="ctrl-row">
+              <span class="ctrl-label">Normal scale</span>
+              <input type="range" id="sl-normal" min="0" max="5" step="0.05" value="1" oninput="setNormalScale(this)">
+              <span class="ctrl-val" id="vl-normal">1.00</span>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">AO intensity</span>
+              <input type="range" id="sl-ao" min="0" max="1" step="0.01" value="1" oninput="setAOIntensity(this)">
+              <span class="ctrl-val" id="vl-ao">1.00</span>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Displacement</span>
+              <input type="range" id="sl-disp" min="0" max="2" step="0.01" value="0.1" oninput="setDispScale(this)">
+              <span class="ctrl-val" id="vl-disp">0.10</span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /tab-textures -->
+
+    </div>
+  </div><!-- /panel-right -->
+
+</div><!-- /main -->
+
+<input type="file" id="file-input" accept=".glb,.gltf,.obj,.stl">
+<div class="toast" id="toast"></div>
+
+<!-- Three.js core -->
+<script src="libs/three.min.js"></script>
+<script src="libs/OrbitControls.js"></script>
+<script src="libs/GLTFLoader.js"></script>
+<script src="libs/OBJLoader.js"></script>
+<script src="libs/STLLoader.js"></script>
+
+<!-- App -->
+<script src="js/viewer.js"></script>
+<script src="js/textures.js"></script>
+
+</body>
+</html>
